@@ -1,12 +1,40 @@
 # Local raw images (T02: kept on local machine, never pushed to GitHub)
 raw_data/
 fruit_classfication/data/raw/
+
+# Dataset directories
 fruit_classfication/data/Fruit/
+fruit_classification/data/Fruit/
+**/data/Fruit/
+**/Fruit/
+
+# Image formats
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.gif
+*.webp
+*.tiff
+*.tif
+*.ico
+
+# Compressed files & datasets
 fruit_classfication/data/*.zip
+fruit_classification/data/*.zip
 *.zip
 *.tar
 *.tar.gz
 *.rar
+
+# Model weights & checkpoints
+*.pt
+*.pth
+*.onnx
+*.weights
+*.engine
+*.bin
+!fruit_classfication/models/yolov5_cls_best.pt
 
 # Training / YOLO outputs
 runs/
@@ -28,3 +56,6 @@ env/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Keep .gitkeep files
+!**/.gitkeep
