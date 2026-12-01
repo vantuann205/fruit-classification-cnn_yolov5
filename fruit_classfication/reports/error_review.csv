@@ -1,0 +1,41 @@
+file,true,cnn_pred,yolo_pred,clean,source_tag,category,note
+buoi_test_0006_e10a2a8d.jpg,Buoi,dudu,dudu,True,bing,boi_canh_phuc_tap,tháp bưởi trong hội trường
+buoi_test_0007_21c831aa.jpg,Buoi,Hong,Hong,True,inat,boi_canh_phuc_tap,mẫu quả khô trên nền tối
+buoi_test_0009_dd9ca98a.jpg,Buoi,Hong,Hong,True,bing,nhan_nghi_sai,"cam/quýt, không phải bưởi"
+buoi_test_0027_4c0408b5.jpg,Buoi,dudu,Buoi,False,fruitzip_pomelo,nhan_nghi_sai,"dưa lưới/dưa vân, không phải bưởi"
+buoi_test_0034_eea4baef.jpg,Buoi,Hong,dudu,True,bing,boi_canh_phuc_tap,người cầm quả trong vườn rậm
+buoi_test_0062_634e8477.jpg,Buoi,Hong,Buoi,True,bing,nhan_nghi_sai,cam trên cây
+buoi_test_0069_2bd17f34.jpg,Buoi,Hong,Buoi,True,bing,mau_hinh_de_nham,quả màu cam trên cây
+buoi_test_0109_fc3c5120.jpg,Buoi,Hong,Buoi,True,bing,mau_hinh_de_nham,bưởi đỏ vỏ cam trên cây
+buoi_test_0115_5028edfb.jpg,Buoi,dudu,dudu,True,bing,nhan_nghi_sai,dưa hấu ruột vàng
+buoi_test_0130_1ca2be7f.jpg,Buoi,dudu,Buoi,True,bing,khong_thay_ro_qua,cây giống trong chậu
+buoi_test_0149_dc0323da.jpg,Buoi,Hong,Buoi,True,bing,nhan_nghi_sai,cam sành/quýt bổ đôi
+buoi_test_0150_b351b48e.jpg,Buoi,Hong,dudu,True,bing,khong_thay_ro_qua,"ảnh chụp trang báo, chủ yếu là chữ"
+buoi_test_0192_f93c8ec6.jpg,Buoi,Hong,Buoi,True,bing,khong_thay_ro_qua,"chỉ có lá, kèm logo"
+buoi_test_0193_83464d9f.jpg,Buoi,Hong,Buoi,True,bing,mau_hinh_de_nham,quả vàng tròn bóng
+hong_test_0028_e1ea7598.jpg,Hong,Buoi,dudu,True,inat,qua_nho_hoac_xa,"cây hồng sau nhà, quả rất nhỏ"
+hong_test_0056_ce67ac81.jpg,Hong,Buoi,Buoi,True,bing,nhan_nghi_sai,"chùm quả đỏ nhỏ dạng sơ ri, không giống hồng"
+hong_test_0066_384da6e3.jpg,Hong,dudu,dudu,True,inat,khong_thay_ro_qua,"bụi cây, không thấy quả"
+hong_test_0080_69d93f27.jpg,Hong,Buoi,dudu,True,bing,nhan_nghi_sai,"quả hình bầu, không giống hồng"
+hong_test_0140_ce87753c.jpg,Hong,Buoi,Buoi,True,bing,qua_nho_hoac_xa,cây hồng nhìn toàn cảnh
+hong_test_0198_9d1bdf7e.jpg,Hong,dudu,dudu,True,bing,mau_hinh_de_nham,hồng xanh chưa chín
+dudu_test_0023_a03a91ba.jpg,dudu,Buoi,dudu,False,fruitzip_papaya,nhan_nghi_sai,"chùm xoài xanh, không phải đu đủ"
+dudu_test_0030_29904534.jpg,dudu,Buoi,dudu,True,bing,khong_thay_ro_qua,vườn cây nhìn xa
+dudu_test_0047_88b102fa.jpg,dudu,Hong,dudu,True,bing,khong_thay_ro_qua,luống cây con
+dudu_test_0051_97830551.jpg,dudu,Buoi,dudu,True,bing,boi_canh_phuc_tap,"người cầm đu đủ, nhiều quả chồng"
+dudu_test_0071_8110ab96.jpg,dudu,Hong,dudu,False,fruitzip_papaya,mau_hinh_de_nham,"chùm đu đủ, ảnh nhỏ"
+dudu_test_0090_a2b5825f.jpg,dudu,Hong,Hong,True,bing,mau_hinh_de_nham,"đu đủ bổ đôi, ruột cam"
+dudu_test_0104_706a7b17.jpg,dudu,Hong,Hong,True,bing,mau_hinh_de_nham,"đu đủ bổ đôi, ruột cam"
+dudu_test_0121_539d4ee3.jpg,dudu,Buoi,dudu,False,fruitzip_images,mau_hinh_de_nham,cận cảnh vỏ đu đủ vàng
+dudu_test_0132_5fc6edc7.jpg,dudu,Buoi,dudu,False,fruitzip_papaya,khong_thay_ro_qua,cận cảnh lá và thân
+dudu_test_0134_cc4d4711.jpg,dudu,Buoi,dudu,False,fruitzip_images,mau_hinh_de_nham,cận cảnh đu đủ vỏ lốm đốm
+dudu_test_0139_50119155.jpg,dudu,Buoi,Buoi,True,bing,khong_thay_ro_qua,hộp đu đủ đóng hộp
+dudu_test_0185_58340984.jpg,dudu,Buoi,dudu,True,inat,qua_nho_hoac_xa,chùm đu đủ trong tán tối
+dudu_test_0197_0d59d272.jpg,dudu,Hong,dudu,False,fruitzip_papaya,mau_hinh_de_nham,"chùm đu đủ, gần trùng ảnh 547"
+dudu_test_0200_1cae2fa4.jpg,dudu,Buoi,dudu,True,inat,qua_nho_hoac_xa,cây đu đủ chụp từ dưới lên
+dudu_test_0232_d91cdd43.jpg,dudu,Hong,dudu,True,fruitzip_papaya,mau_hinh_de_nham,chùm đu đủ chín cam
+dudu_test_0242_1f416b36.jpg,dudu,Buoi,Buoi,True,bing,khong_thay_ro_qua,khay cây giống
+dudu_test_0247_98efbf85.jpg,dudu,Buoi,dudu,False,fruitzip_images,mau_hinh_de_nham,đống đu đủ nhỏ vàng xanh
+dudu_test_0257_339d54eb.jpg,dudu,Buoi,dudu,False,fruitzip_papaya,mau_hinh_de_nham,chùm đu đủ vàng dày đặc
+dudu_test_0262_0a07d5d9.jpg,dudu,Buoi,Buoi,True,bing,nhan_nghi_sai,ảnh ghép dưa tây/chanh dây
+dudu_test_0270_b3e51074.jpg,dudu,Buoi,dudu,True,bing,boi_canh_phuc_tap,người và thùng quả ở chợ
