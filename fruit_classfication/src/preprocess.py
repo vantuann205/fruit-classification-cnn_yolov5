@@ -587,6 +587,9 @@ def build_keras_datasets(
     batch_size: int = 32,
     seed: int = 42,
     cfg: AugmentConfig = AugmentConfig(),
+    *,
+    splits: tuple[str, ...] = ("train", "val", "test"),
+    rescale: bool = True,
 ):
     """
     Tạo tf.data.Dataset cho train/val/test với Keras (dùng cho TensorFlow/Keras MobileNetV2).
@@ -594,6 +597,8 @@ def build_keras_datasets(
     Khác với PyTorch:
     - Keras MobileNetV2 cần đầu vào được scale về [-1, 1]: pixel_mới = pixel/127.5 - 1
       (thay vì chuẩn hoá ImageNet của PyTorch)
+    - Đặt rescale=False khi model tự chuẩn hoá đầu vào RGB [0, 255].
+    - Chọn splits=("train", "val") để chỉ nạp hai tập dùng cho huấn luyện.
 
     Trả về:
       datasets_out — dict {"train": tf.data.Dataset, "val": ..., "test": ...}
@@ -618,7 +623,11 @@ def build_keras_datasets(
     datasets_out = {}
     class_names = None
 
-    for split in ("train", "val", "test"):
+    def transform_train(images, labels):
+        images = augment_layer(images, training=True)
+        return (rescale_layer(images) if rescale else images), labels
+
+    for split in splits:
         split_dir = root / split
         if not split_dir.is_dir():
             continue
@@ -636,10 +645,10 @@ def build_keras_datasets(
 
         if split == "train":
             ds = ds.map(
-                lambda x, y: (rescale_layer(augment_layer(x, training=True)), y),
+                transform_train,
                 num_parallel_calls=tf.data.AUTOTUNE,
             )
-        else:
+        elif rescale:
             ds = ds.map(
                 lambda x, y: (rescale_layer(x), y),
                 num_parallel_calls=tf.data.AUTOTUNE,
