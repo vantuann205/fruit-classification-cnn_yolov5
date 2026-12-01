@@ -1,0 +1,27 @@
+# T11 · Demo Gradio. Cài trong venv riêng, Python 3.10–3.12 (an toàn nhất cho TensorFlow trên Windows).
+#   pip install -r fruit_classfication/demo/requirements.txt
+# Đã chạy thử với: tensorflow-cpu 2.22, keras 3.15, torch 2.15 (CPU), gradio 6.32, ultralytics 8.4.
+# cnn_best.keras được lưu bằng Keras 3.9.2 -> cần Keras 3 (TensorFlow >= 2.16), Keras 2 không đọc được.
+
+# --- CNN (Keras ResNet50) ---
+tensorflow>=2.16
+keras>=3.9
+
+# --- YOLOv5-cls: checkpoint .pt cần source repo ultralytics/yolov5 @33ae15ef (app tự git clone),
+#     và repo đó import gói 'ultralytics' + các thư viện dưới đây ---
+torch>=2.1
+torchvision>=0.16
+ultralytics>=8.4.201
+ultralytics-thop>=2.2.3
+opencv-python>=4.6
+pyyaml>=5.3.1
+pandas>=1.1.4
+seaborn>=0.11
+scipy>=1.4.1
+psutil
+requests>=2.32.2
+
+# --- giao diện ---
+gradio>=5.0,<7
+pillow>=10.3
+numpy

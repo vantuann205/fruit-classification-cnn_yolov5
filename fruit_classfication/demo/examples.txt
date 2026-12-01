@@ -1,0 +1,9 @@
+# Ảnh ví dụ cho demo, chọn từ clean test của T09 (YOLO chưa từng thấy khi train).
+# 2 ảnh/lớp cả hai model đoán đúng + 1 ảnh CNN đúng, YOLO sai.
+data/test/Buoi/buoi_test_0144_3621f43a.jpg
+data/test/Buoi/buoi_test_0090_ab9eb779.jpg
+data/test/Hong/hong_test_0210_3fb0e6f5.jpg
+data/test/Hong/hong_test_0111_4b4467b9.jpg
+data/test/dudu/dudu_test_0150_373e7053.jpg
+data/test/dudu/dudu_test_0068_fd8fc357.jpg
+data/test/dudu/dudu_test_0044_04777350.jpg
