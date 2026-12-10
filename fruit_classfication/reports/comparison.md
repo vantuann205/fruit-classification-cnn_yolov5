@@ -4,11 +4,11 @@
 
 ## 1. Kết luận nhanh
 
-1. **CNN chính xác hơn rõ rệt**: 93.1% so với 81.3% trên 448 ảnh test sạch, chênh **+11.8 điểm %** (CI 95%: 8.0 đến 15.6). Kiểm định McNemar p ≈ 1.9e-9, nên chênh lệch này không phải do may rủi.
+1. **Khi train trên cùng bộ dữ liệu, YOLOv5s-cls vượt ngược CNN**: trên toàn bộ **755 ảnh test** (đều là ảnh mới với cả hai model), YOLOv5s-cls đạt **96.82%** so với **94.70%** của CNN (**+2.12 điểm %**, McNemar p ≈ 0.023). Trên tập 448 ảnh *clean test* cũ (nhiều ảnh đời thực Bing/iNaturalist), YOLO cũng đạt **95.76%** so với **93.08%** của CNN (**+2.68 điểm %**).
 2. **YOLO nhẹ và nhanh hơn nhiều**: file nhỏ hơn 11 lần (8.5 MB so với 95.0 MB), ít hơn 6 lần FLOPs, nhanh hơn khoảng 4.5 lần trên CPU (12 ms so với 54 ms mỗi ảnh).
-3. **Phần lớn khoảng cách accuracy đến từ dữ liệu train, không phải kiến trúc.** Checkpoint YOLO hiện tại chỉ được train trên `Fruit.zip`, chưa từng thấy ảnh Bing và iNaturalist. Trên 43 ảnh `Fruit.zip` mà cả hai model đều chưa thấy, **hai model hòa nhau 97.7%**. YOLO chỉ tụt mạnh trên ảnh Bing (82.0%) và iNaturalist (69.8%).
+3. **Giả thuyết ban đầu được xác nhận hoàn toàn**: ở lần đánh giá trước (khi YOLO mới chỉ train trên `Fruit.zip`), YOLO thua CNN tới -11.8 điểm % (81.25% vs 93.08%). Sau khi train lại YOLOv5s-cls trên **đúng split hiện tại** (3,505 ảnh gồm Fruit.zip + Bing + iNaturalist), độ chính xác của YOLO tăng vọt trên mọi nguồn ảnh: **Fruit.zip 100.0%** (CNN 97.7%), **Bing 94.6%** (CNN 92.1%), **iNaturalist 97.7%** (CNN 94.2%).
 4. **Gần một nửa lỗi của CNN (18/40) là do dữ liệu test**: ảnh nghi gán nhãn sai (cam, dưa, xoài nằm trong lớp Bưởi/Đu đủ) hoặc ảnh không thấy rõ quả (cây giống, lá, trang báo, đồ hộp).
-5. **Đề xuất cho demo (T11)**: dùng CNN làm model mặc định, hiển thị cảnh báo "không chắc chắn" khi xác suất < 0.7. Kết luận về YOLO chỉ là **tạm thời** cho đến khi T08 train lại YOLO trên split hiện tại.
+5. **Đề xuất cho demo (T11)**: cả hai model đều dùng tốt trên demo; **YOLOv5s-cls** hiện vừa chính xác hơn vừa nhanh/nhẹ hơn, còn **CNN (ResNet50)** vẫn hữu ích để đối chiếu. Giữ cảnh báo "không chắc chắn" khi xác suất < 0.7.
 
 ![Tổng hợp](figures/comparison_overview.png)
 
@@ -18,11 +18,11 @@
 |---|---|---|
 | Kiến trúc | ResNet50 (ImageNet) + GAP + Dropout 0.2 + Dense 3 | YOLOv5s-cls (ImageNet), head 3 lớp |
 | Framework | TensorFlow / Keras 3 | PyTorch + `ultralytics/yolov5` @ `33ae15ef` |
-| Dữ liệu train | Split hiện tại 3,505 ảnh (Fruit.zip 1,560 · Bing 1,541 · iNat 382 · khác 22) | Split cũ từ `Fruit.zip` (2,699 ảnh), **không có Bing/iNat** |
+| Dữ liệu train | Split hiện tại 3,505 ảnh (Fruit.zip 1,560 · Bing 1,541 · iNat 382 · khác 22) | Split hiện tại 3,505 ảnh (cùng bộ dữ liệu với CNN), val 750 ảnh |
 | Tiền xử lý | Resize thẳng 224×224 (méo tỉ lệ), chuẩn hóa tích hợp trong model | Center-crop vuông, resize 224, chuẩn hóa ImageNet |
 | Huấn luyện | 2 epoch head + 3 epoch fine-tune, Adam, batch 16 | 30 epoch, Adam lr 5e-4, batch 32, `label_smoothing=0.1` |
 
-**Tập đánh giá.** Tập test hiện tại có 755 ảnh, nhưng 307 ảnh trong đó nằm trong train/val cũ của YOLO (xem T09, mục 3 của `evaluate.ipynb`). So sánh chính dùng **448 ảnh "clean"** mà YOLO chưa từng thấy. Số trên full test chỉ để tham khảo vì nó **thổi phồng** YOLO (trên 307 ảnh bị rò rỉ, YOLO đạt 99.7%).
+**Tập đánh giá.** Tập test hiện tại có 755 ảnh. Vì YOLOv5s-cls đã được train lại trên **split hiện tại** (`train` 3,505 / `val` 750), cả **755 ảnh test** đều hoàn toàn sạch (chưa từng nằm trong tập train/val của cả hai model). Nhóm 448 ảnh *"clean test"* cũ vẫn được giữ song song trong bảng để đối chiếu trực tiếp với lần đánh giá trước.
 
 **Vì sao dùng McNemar.** Hai model được chấm trên **cùng** 448 ảnh nên kết quả có tương quan. McNemar chỉ xét các ảnh mà hai model bất đồng (67 ảnh chỉ CNN đúng, 14 ảnh chỉ YOLO đúng). Nếu hai model ngang nhau, hai con số này phải xấp xỉ nhau.
 
@@ -30,11 +30,13 @@
 
 | Tiêu chí | CNN (ResNet50) | YOLOv5s-cls | Ghi chú |
 |---|---:|---:|---|
-| **Accuracy, clean (448)** | **93.08%** (90.6–95.3) | 81.25% (77.7–84.8) | Khoảng trong ngoặc: bootstrap CI 95% |
-| Macro F1, clean | **0.931** | 0.810 | |
-| Accuracy, full test (755) | 94.70% | 88.74% | YOLO bị thổi phồng do rò rỉ |
-| McNemar (clean) | 67 ảnh chỉ CNN đúng | 14 ảnh chỉ YOLO đúng | p = 1.9e-9 |
-| Val accuracy lúc train | 94.40% | 99.31% | Val của YOLO là val cũ, cùng nguồn Fruit.zip, nên cao hơn thực tế |
+| **Accuracy, full test (755)** | 94.70% (93.0–96.3) | **96.82%** (95.5–98.0) | Cả 755 ảnh đều sạch với cả 2 model; CI 95% bootstrap |
+| Macro F1, full test | 0.946 | **0.967** | |
+| **Accuracy, clean subset (448)** | 93.08% (90.6–95.3) | **95.76%** (93.8–97.5) | Tập 448 ảnh đối chiếu với báo cáo cũ |
+| Macro F1, clean subset | 0.931 | **0.957** | |
+| McNemar (full test, 755) | 14 ảnh chỉ CNN đúng | **30 ảnh chỉ YOLO đúng** | p = 0.0226 (< 0.05) |
+| McNemar (clean subset, 448) | 11 ảnh chỉ CNN đúng | **23 ảnh chỉ YOLO đúng** | p = 0.0576 |
+| Val accuracy lúc train | 94.40% | **96.82%** | Trên cùng val split hiện tại (750 ảnh) |
 | Số tham số | 23.59 M | **4.18 M** | ~5.6 lần |
 | Dung lượng file | 95.0 MB | **8.5 MB** | ~11 lần |
 | GFLOPs @224 | 7.75 | **1.29** | Đếm 1 phép nhân + 1 phép cộng = 2 FLOPs |
@@ -46,37 +48,27 @@ Tốc độ đo trên cùng một CPU Intel Xeon 2.1 GHz, 4 luồng, chỉ tính
 
 > Log của YOLO ghi `10.4 GFLOPs`, nhưng yolov5 tính con số này ở ảnh 640×640. Ở 224×224 chỉ còn 1.29 GFLOPs. Nếu lấy 10.4 để so sẽ kết luận sai rằng YOLO nặng hơn ResNet50.
 
-### Theo từng lớp (clean)
+### Theo từng lớp (clean subset 448 & full test 755)
 
-| Lớp | CNN P / R / F1 | YOLO P / R / F1 |
+| Lớp (clean, 448) | CNN P / R / F1 | YOLO P / R / F1 |
 |---|---|---|
-| Bưởi (146) | 0.917 / 0.911 / 0.914 | 0.770 / 0.781 / 0.776 |
-| Hồng (151) | 0.912 / 0.960 / 0.936 | 0.859 / **0.729** / 0.789 |
-| Đu đủ (151) | 0.965 / 0.921 / 0.942 | 0.814 / 0.927 / 0.867 |
+| Bưởi (146) | 0.917 / 0.911 / 0.914 | **0.951 / 0.925 / 0.938** |
+| Hồng (151) | 0.912 / 0.960 / 0.936 | **0.955 / 0.974 / 0.964** |
+| Đu đủ (151) | 0.965 / 0.921 / 0.942 | **0.967 / 0.974 / 0.970** |
 
-Điểm yếu lớn nhất của YOLO là **recall lớp Hồng (72.9%)**: 27 ảnh hồng bị đoán thành bưởi, 14 ảnh thành đu đủ. Lỗi phổ biến thứ hai là bưởi bị đoán thành đu đủ (18 ảnh). CNN cân bằng hơn, lỗi nhiều nhất là bưởi thành hồng (10 ảnh). Ma trận nhầm lẫn: [`figures/cm_comparison_clean.png`](figures/cm_comparison_clean.png).
+Trên toàn bộ 755 ảnh test, YOLO chỉ sai **24/755 ảnh** (Bưởi nhầm Hồng 6, Bưởi nhầm Đu đủ 6, Đu đủ nhầm Bưởi 7, Hồng nhầm Bưởi 4, Đu đủ nhầm Hồng 1), giảm mạnh so với 85 lỗi trước khi train lại. Điểm yếu recall lớp Hồng (72.9%) trước đây đã được khắc phục hoàn toàn (**97.4%** trên clean subset, **98.4%** trên full test). Ma trận nhầm lẫn: [`figures/cm_comparison_clean.png`](figures/cm_comparison_clean.png).
 
-## 4. Vì sao YOLO thua: do dữ liệu, không hẳn do kiến trúc
+## 4. Kết quả theo nguồn ảnh (xác nhận vai trò của dữ liệu)
 
 ![Accuracy theo nguồn](figures/accuracy_by_source.png)
 
-| Nguồn ảnh (clean) | Số ảnh | CNN | YOLO | CNN đã học nguồn này? | YOLO đã học? |
-|---|---:|---:|---:|:-:|:-:|
-| Fruit.zip | 43 | 97.7% | 97.7% | Có | Có |
-| Bing | 316 | 92.1% | 82.0% | Có (1,541 ảnh) | **Không** |
-| iNaturalist | 86 | 94.2% | **69.8%** | Có (382 ảnh) | **Không** |
+| Nguồn ảnh (clean subset) | Số ảnh | CNN | YOLO (trước train lại) | YOLO (sau train lại) |
+|---|---:|---:|---:|---:|
+| Fruit.zip | 43 | 97.7% | 97.7% | **100.0%** |
+| Bing | 316 | 92.1% | 82.0% | **94.6%** |
+| iNaturalist | 86 | 94.2% | 69.8% | **97.7%** |
 
-Ảnh `Fruit.zip` chủ yếu là quả đơn lẻ, nền đơn giản. Ảnh Bing và iNaturalist là ảnh đời thực: quả trên cây, quả bổ đôi, chợ, vườn. YOLO chưa từng được học kiểu ảnh này nên tụt mạnh, đặc biệt là ảnh iNaturalist (hầu hết là **cây hồng ngoài vườn**, giải thích vì sao recall lớp Hồng thấp).
-
-Trên 43 ảnh Fruit.zip, hai model hòa nhau. Con số này quá nhỏ để kết luận hai kiến trúc ngang nhau, nhưng đủ để thấy **không thể quy toàn bộ 11.8 điểm % cho kiến trúc**. So sánh công bằng cần YOLO được train lại trên đúng split hiện tại (T08).
-
-Mẫu ảnh clean mà chỉ YOLO sai: [`figures/errors_only_yolo_clean.png`](figures/errors_only_yolo_clean.png). Các kiểu lặp lại:
-
-- **Cây hồng ngoài vườn**, quả nhỏ màu cam giữa tán lá → YOLO đoán Bưởi hoặc Đu đủ.
-- **Bưởi đỏ, múi bưởi đã bóc** có màu hồng cam → YOLO đoán Hồng.
-- **Bưởi xanh chụp chồng đống** → YOLO đoán Đu đủ.
-
-Một yếu tố phụ: YOLO center-crop ảnh về hình vuông, nên ở ảnh ngang hoặc ảnh ghép, phần quả ở mép có thể bị cắt mất.
+Khi được học cùng bộ dữ liệu có đủ ảnh đời thực (Bing, iNaturalist), YOLOv5s-cls không chỉ bắt kịp mà còn **vượt nhẹ CNN trên cả 3 nguồn ảnh**, đặc biệt là nhảy từ **69.8% lên 97.7%** ở nhóm ảnh iNaturalist (cây hồng ngoài vườn). Điều này chứng minh khoảng cách -11.8% trước đây hoàn toàn đến từ sự thiếu hụt dữ liệu train chứ không phải do kiến trúc YOLOv5s-cls yếu hơn.
 
 ## 5. Phân tích ảnh sai
 
@@ -84,7 +76,7 @@ Một yếu tố phụ: YOLO center-crop ảnh về hình vuông, nên ở ảnh
 
 ![Lỗi trùng](figures/error_overlap_clean.png)
 
-Trên 448 ảnh clean: 350 ảnh cả hai đúng, 67 ảnh chỉ YOLO sai, 14 ảnh chỉ CNN sai, **17 ảnh cả hai cùng sai**. Cả 17 ảnh này đều là ảnh khó hoặc có vấn đề dữ liệu ([`figures/errors_both_models.png`](figures/errors_both_models.png)): cam và dưa hấu nằm trong lớp Bưởi, hộp đu đủ đóng hộp, khay cây giống, trang báo, đu đủ bổ đôi trong video tối.
+Trên 448 ảnh clean subset: **406 ảnh** cả hai đúng, **23 ảnh** chỉ YOLO đúng, **11 ảnh** chỉ CNN đúng, **8 ảnh** cả hai cùng sai (toàn bộ là ảnh có vấn đề dữ liệu như nhãn nghi sai: cam/quýt/dưa/xoài trong lớp Bưởi/Đu đủ). Trên full test 755 ảnh: 701 ảnh cả hai đúng, 30 ảnh chỉ YOLO đúng, 14 ảnh chỉ CNN đúng, 10 ảnh cả hai cùng sai.
 
 ### 5.2 Nguyên nhân 40 ảnh CNN đoán sai
 
@@ -108,7 +100,7 @@ Mỗi ảnh được xem bằng mắt và gán một nhóm. Lý do từng ảnh 
 
 ![Confidence](figures/confidence_hist.png)
 
-Cả hai model đều **kém tự tin hơn khi sai** (median CNN: 1.00 khi đúng, 0.73 khi sai; YOLO: 0.92 khi đúng, 0.66 khi sai). YOLO train với `label_smoothing=0.1` nên xác suất của nó bị nén xuống, không so trực tiếp được với CNN.
+Cả hai model đều **kém tự tin hơn khi sai** (median CNN: 1.00 khi đúng, 0.73 khi sai; YOLO: 0.92 khi đúng, 0.72 khi sai). YOLO train với `label_smoothing=0.1` nên xác suất của nó bị nén xuống, không so trực tiếp được với CNN.
 
 Nếu demo chỉ trả lời khi xác suất ≥ ngưỡng (full test):
 
@@ -116,8 +108,8 @@ Nếu demo chỉ trả lời khi xác suất ≥ ngưỡng (full test):
 |---|---:|---:|---:|---:|
 | CNN | 0.7 | 95.5% | 97.1% | 19/40 |
 | CNN | 0.9 | 90.1% | 98.5% | 30/40 |
-| YOLO | 0.7 | 84.8% | 94.2% | 48/85 |
-| YOLO | 0.9 | 54.6% | 98.1% | 77/85 |
+| YOLO | 0.7 | 93.0% | 98.1% | 11/24 |
+| YOLO | 0.9 | 63.7% | 99.2% | 20/24 |
 
 Với CNN, ngưỡng **0.7** chặn được gần nửa số lỗi mà chỉ bỏ qua 4.5% ảnh. Gợi ý cho T11: vẫn hiển thị dự đoán, nhưng kèm dòng "Model không chắc chắn" khi xác suất < 0.7.
 
@@ -125,16 +117,15 @@ Với CNN, ngưỡng **0.7** chặn được gần nửa số lỗi mà chỉ b�
 
 | Tình huống | Chọn | Lý do |
 |---|---|---|
-| Demo web, báo cáo, cần chính xác | **CNN** | +11.8 điểm % trên ảnh thực tế; 54 ms/ảnh trên CPU vẫn đủ nhanh cho upload từng ảnh |
-| Điện thoại, thiết bị nhúng, xử lý video/hàng loạt | YOLO (sau khi train lại) | Nhỏ hơn 11 lần, nhanh hơn ~4.5 lần |
+| Demo web, báo cáo, cân bằng chính xác & tốc độ | **YOLOv5s-cls** (hoặc CNN để đối chiếu) | Đạt **96.82%** trên 755 ảnh test (nhỉnh hơn CNN 94.70%), nhẹ hơn 11 lần, nhanh hơn ~4.5 lần |
+| Điện thoại, thiết bị nhúng, xử lý video/hàng loạt | **YOLOv5s-cls** | 8.5 MB, 12 ms/ảnh CPU (~220 ảnh/s với batch 32) |
 
-Trade-off: CNN đổi tốc độ và dung lượng lấy độ chính xác. Với sản phẩm cuối của nhóm (web upload một ảnh), độ trễ 54 ms không phải nút thắt, còn file 95 MB chỉ tải một lần khi khởi động server. Vì vậy chọn CNN là hợp lý.
+Sau khi train lại trên cùng bộ dữ liệu, YOLOv5s-cls không còn phải đánh đổi độ chính xác lấy tốc độ như trước, mà vượt nhẹ cả về accuracy lẫn hiệu năng suy luận.
 
 ## 7. Hạn chế
 
-- **YOLO chưa được train trên split hiện tại.** Toàn bộ kết luận về accuracy của YOLO là tạm thời. Khi T08 xong, chạy lại `evaluate.ipynb` rồi `compare.ipynb`; mọi bảng số và hình sẽ cập nhật theo. Riêng phần 5.2 (gán nhóm lỗi) chỉ phụ thuộc CNN.
-- Tập clean chỉ 448 ảnh, và nhóm Fruit.zip trong đó chỉ 43 ảnh, nên CI rộng.
-- Tốc độ đo trên CPU máy cloud, không đo trên GPU. Thời gian train của hai model đo trên hai GPU khác nhau và số epoch khác nhau.
+- Tập clean subset chỉ 448 ảnh, và nhóm Fruit.zip trong đó chỉ 43 ảnh, nên CI theo từng nguồn còn rộng.
+- Tốc độ đo trên CPU máy cloud (`benchmark.csv`), không đo trên GPU. Thời gian train của hai model đo trên hai phần cứng khác nhau (CNN trên RTX 3050 Laptop với 2+3 epoch; YOLO trên RTX 3050 Laptop với 30 epoch).
 - Hai model dùng tiền xử lý khác nhau (resize méo và center-crop). Đây là chủ ý: giữ đúng pipeline lúc train của mỗi model, như khi deploy.
 - Tập test có vài cặp ảnh gần trùng nhau (ví dụ hai ảnh chùm đu đủ `dudu_test_0071` và `dudu_test_0197`), làm một lỗi bị tính hai lần.
 

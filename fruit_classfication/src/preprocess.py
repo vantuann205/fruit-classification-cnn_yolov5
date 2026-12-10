@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Tiền xử lý và tăng cường dữ liệu ảnh cho bài toán phân loại trái cây.
 
@@ -25,22 +24,12 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageOps
 
-# =============================================================================
-# Phần 1 — Hằng số & cấu hình
-# =============================================================================
-
-# Tên 3 lớp trái cây trong dataset (phải khớp đúng với tên thư mục)
 CLASS_NAMES = ("Buoi", "Hong", "dudu")
 
-# Kích thước đầu vào chuẩn của CNN (MobileNetV2, ResNet50, YOLOv5-cls)
 IMG_SIZE = 224
 
-# ImageNet mean & std (theo kênh R, G, B) — dùng để chuẩn hoá đầu vào.
-# Các mô hình pretrained (MobileNetV2, ResNet50, YOLOv5) đều được huấn luyện
-# trên ImageNet với chuẩn hoá này, nên ta phải chuẩn hoá ảnh theo cùng cách.
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD  = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-
 
 @dataclass(frozen=True)
 class AugmentConfig:
@@ -57,7 +46,7 @@ class AugmentConfig:
       nếu dịch chuyển hue nhiều thì model sẽ nhầm lẫn hai loại quả này
     """
     img_size:          int   = IMG_SIZE
-    eval_resize_short: int   = 256       # resize cạnh ngắn trước khi center-crop
+    eval_resize_short: int   = 256
     crop_scale:        tuple = (0.75, 1.0)
     crop_ratio:        tuple = (0.85, 1.15)
     rotation_degrees:  float = 25.0
@@ -66,12 +55,6 @@ class AugmentConfig:
     contrast:          float = 0.20
     saturation:        float = 0.20
     hue:               float = 0.03
-
-
-# =============================================================================
-# Phần 2 — Các hàm xử lý ảnh (tường minh, giải thích từng bước)
-# =============================================================================
-
 
 def load_image(source: str | Path | Image.Image) -> Image.Image:
     """
@@ -89,11 +72,8 @@ def load_image(source: str | Path | Image.Image) -> Image.Image:
             f.load()
             img = f.copy()
 
-    # Sửa hướng EXIF: đọc tag Orientation trong metadata và xoay/lật ảnh cho đúng
     img = ImageOps.exif_transpose(img)
 
-    # Chuyển ảnh có kênh alpha (RGBA, PNG trong suốt) sang RGB bằng cách
-    # ghép lên nền trắng → tránh mất thông tin màu khi normalize
     if img.mode in ("RGBA", "LA", "P"):
         bg = Image.new("RGB", img.size, (255, 255, 255))
         if img.mode == "P":
@@ -104,10 +84,6 @@ def load_image(source: str | Path | Image.Image) -> Image.Image:
         img = img.convert("RGB")
 
     return img
-
-
-# -----------------------------------------------------------------------------
-
 
 def resize_and_center_crop(img: Image.Image, size: int = IMG_SIZE) -> Image.Image:
     """
@@ -123,24 +99,17 @@ def resize_and_center_crop(img: Image.Image, size: int = IMG_SIZE) -> Image.Imag
     w, h = img.size
     short_side = min(w, h)
 
-    # Tính tỷ lệ scale để cạnh ngắn = 256
-    scale = 256 / short_side                        # ví dụ: 256/320 = 0.8
-    new_w = max(size, round(w * scale))             # chiều rộng mới
-    new_h = max(size, round(h * scale))             # chiều cao mới
+    scale = 256 / short_side
+    new_w = max(size, round(w * scale))
+    new_h = max(size, round(h * scale))
 
-    # Bước 1: resize giữ nguyên tỷ lệ (bilinear = nội suy song tuyến tính)
     img = img.resize((new_w, new_h), Image.Resampling.BILINEAR)
 
-    # Bước 2: cắt vùng trung tâm size×size
     left = (new_w - size) // 2
     top  = (new_h - size) // 2
     img  = img.crop((left, top, left + size, top + size))
 
-    return img  # PIL Image, kích thước (size, size)
-
-
-# -----------------------------------------------------------------------------
-
+    return img
 
 def random_resized_crop(
     img: Image.Image,
@@ -166,11 +135,11 @@ def random_resized_crop(
     w, h = img.size
     area = w * h
 
-    for _ in range(10):  # thử 10 lần để tìm crop hợp lệ
+    for _ in range(10):
         target_area = gen.uniform(*scale) * area
         aspect      = math.exp(gen.uniform(math.log(ratio[0]), math.log(ratio[1])))
-        cw = round(math.sqrt(target_area * aspect))   # crop width
-        ch = round(math.sqrt(target_area / aspect))   # crop height
+        cw = round(math.sqrt(target_area * aspect))
+        ch = round(math.sqrt(target_area / aspect))
 
         if 0 < cw <= w and 0 < ch <= h:
             left = gen.randint(0, w - cw)
@@ -179,7 +148,6 @@ def random_resized_crop(
                 (size, size), Image.Resampling.BILINEAR
             )
 
-    # Fallback: lấy crop trung tâm lớn nhất nếu không tìm được vùng phù hợp
     r = w / h
     if r < ratio[0]:
         cw, ch = w, round(w / ratio[0])
@@ -192,10 +160,6 @@ def random_resized_crop(
     return img.crop((left, top, left + cw, top + ch)).resize(
         (size, size), Image.Resampling.BILINEAR
     )
-
-
-# -----------------------------------------------------------------------------
-
 
 def flip_horizontal(img: Image.Image, prob: float = 0.5, rng: random.Random | None = None) -> Image.Image:
     """
@@ -211,12 +175,8 @@ def flip_horizontal(img: Image.Image, prob: float = 0.5, rng: random.Random | No
     """
     gen = rng or random
     if gen.random() < prob:
-        return ImageOps.mirror(img)   # PIL: đảo cột trái↔phải
+        return ImageOps.mirror(img)
     return img
-
-
-# -----------------------------------------------------------------------------
-
 
 def rotate_image(
     img: Image.Image,
@@ -242,18 +202,13 @@ def rotate_image(
     """
     gen = rng or random
     if angle is None:
-        angle = gen.uniform(-max_degrees, max_degrees)   # góc xoay tính bằng độ
+        angle = gen.uniform(-max_degrees, max_degrees)
 
-    # Tính màu trung bình của ảnh để lấp vùng trống sau xoay
     arr = np.asarray(img, dtype=np.float32)
-    mean_color = tuple(int(arr[:, :, c].mean()) for c in range(3))  # (R̄, Ḡ, B̄)
+    mean_color = tuple(int(arr[:, :, c].mean()) for c in range(3))
 
     return img.rotate(angle, resample=Image.Resampling.BILINEAR,
                       expand=False, fillcolor=mean_color)
-
-
-# -----------------------------------------------------------------------------
-
 
 def adjust_brightness(arr: np.ndarray, factor: float) -> np.ndarray:
     """
@@ -268,9 +223,8 @@ def adjust_brightness(arr: np.ndarray, factor: float) -> np.ndarray:
     Tại sao cần?  Ảnh chụp trong nhà tối / ngoài trời sáng sẽ khác nhau rất nhiều.
     Ta mô phỏng sự thay đổi này để model không "thuộc lòng" điều kiện ánh sáng.
     """
-    out = arr.astype(np.float32) * factor      # nhân từng pixel với factor
-    return np.clip(out, 0, 255).astype(np.uint8)   # clip về [0, 255]
-
+    out = arr.astype(np.float32) * factor
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 def adjust_contrast(arr: np.ndarray, factor: float) -> np.ndarray:
     """
@@ -286,10 +240,9 @@ def adjust_contrast(arr: np.ndarray, factor: float) -> np.ndarray:
     của ảnh không đổi, chỉ có "khoảng cách" giữa sáng-tối thay đổi.
     """
     img_float = arr.astype(np.float32)
-    mean = img_float.mean()                            # giá trị trung bình toàn ảnh
-    out  = (img_float - mean) * factor + mean          # co giãn quanh mean
+    mean = img_float.mean()
+    out  = (img_float - mean) * factor + mean
     return np.clip(out, 0, 255).astype(np.uint8)
-
 
 def adjust_saturation(arr: np.ndarray, factor: float) -> np.ndarray:
     """
@@ -310,15 +263,13 @@ def adjust_saturation(arr: np.ndarray, factor: float) -> np.ndarray:
 
     Lưu ý: H (màu sắc) không thay đổi → màu Bưởi/Hồng/Đu đủ vẫn được bảo toàn.
     """
-    img_float = arr.astype(np.float32) / 255.0   # scale về [0, 1]
+    img_float = arr.astype(np.float32) / 255.0
     R, G, B = img_float[:, :, 0], img_float[:, :, 1], img_float[:, :, 2]
 
-    # --- RGB → HSV (công thức chuẩn) ---
-    Cmax = np.maximum(np.maximum(R, G), B)   # V = Cmax
+    Cmax = np.maximum(np.maximum(R, G), B)
     Cmin = np.minimum(np.minimum(R, G), B)
-    delta = Cmax - Cmin                       # range = Cmax - Cmin
+    delta = Cmax - Cmin
 
-    # H (Hue): góc màu trên vòng tròn màu [0°, 360°] → scale về [0, 1]
     H = np.zeros_like(R)
     mask_r = (Cmax == R) & (delta > 0)
     mask_g = (Cmax == G) & (delta > 0)
@@ -326,24 +277,19 @@ def adjust_saturation(arr: np.ndarray, factor: float) -> np.ndarray:
     H[mask_r] = ((G[mask_r] - B[mask_r]) / delta[mask_r]) % 6
     H[mask_g] = (B[mask_g] - R[mask_g]) / delta[mask_g] + 2
     H[mask_b] = (R[mask_b] - G[mask_b]) / delta[mask_b] + 4
-    H = H / 6.0  # về [0, 1]
+    H = H / 6.0
 
-    # S (Saturation): tỷ lệ "thuần sắc" so với tổng sáng
-    # np.divide với where để tránh chia cho 0 khi pixel hoàn toàn tối (Cmax=0)
     S = np.divide(delta, Cmax, out=np.zeros_like(delta), where=Cmax > 0)
 
-    # V (Value): độ sáng = kênh lớn nhất
     V = Cmax
 
-    # --- Điều chỉnh độ bão hoà ---
-    S_new = np.clip(S * factor, 0.0, 1.0)   # chỉ chỉnh S, H và V giữ nguyên
+    S_new = np.clip(S * factor, 0.0, 1.0)
 
-    # --- HSV → RGB (công thức chuẩn) ---
-    C  = V * S_new                            # Chroma
-    X  = C * (1 - np.abs((H * 6) % 2 - 1))  # giá trị phụ
-    m  = V - C                                # offset sáng
+    C  = V * S_new
+    X  = C * (1 - np.abs((H * 6) % 2 - 1))
+    m  = V - C
 
-    H6 = H * 6                               # sector [0, 6)
+    H6 = H * 6
     R2 = np.select(
         [H6 < 1, H6 < 2, H6 < 3, H6 < 4, H6 < 5, H6 < 6],
         [C, X, 0*C, 0*C, X, C]
@@ -359,7 +305,6 @@ def adjust_saturation(arr: np.ndarray, factor: float) -> np.ndarray:
 
     result = np.stack([R2 + m, G2 + m, B2 + m], axis=2)
     return np.clip(result * 255, 0, 255).astype(np.uint8)
-
 
 def color_jitter(
     img: Image.Image,
@@ -383,24 +328,18 @@ def color_jitter(
     gen = rng or random
     arr = np.asarray(img, dtype=np.uint8).copy()
 
-    # Danh sách các phép biến đổi kèm cường độ delta
     ops = [
         (adjust_brightness, brightness),
         (adjust_contrast,   contrast),
         (adjust_saturation, saturation),
     ]
-    gen.shuffle(ops)   # xáo trộn thứ tự áp dụng
+    gen.shuffle(ops)
 
     for fn, delta in ops:
-        # factor ∈ [1 - delta, 1 + delta], đảm bảo không âm
         factor = gen.uniform(max(0.0, 1.0 - delta), 1.0 + delta)
         arr = fn(arr, factor)
 
     return Image.fromarray(arr, mode="RGB")
-
-
-# -----------------------------------------------------------------------------
-
 
 def normalize(arr: np.ndarray) -> np.ndarray:
     """
@@ -420,10 +359,9 @@ def normalize(arr: np.ndarray) -> np.ndarray:
     - Nếu không chuẩn hoá đúng cách, phân phối đầu vào sẽ khác với lúc pre-train
       → model không tận dụng được trọng số đã học (transfer learning kém hiệu quả).
     """
-    img_float = arr.astype(np.float32) / 255.0            # [0, 255] → [0.0, 1.0]
-    normalized = (img_float - IMAGENET_MEAN) / IMAGENET_STD  # (H, W, 3) broadcast
+    img_float = arr.astype(np.float32) / 255.0
+    normalized = (img_float - IMAGENET_MEAN) / IMAGENET_STD
     return normalized.astype(np.float32)
-
 
 def denormalize(arr: np.ndarray) -> Image.Image:
     """
@@ -434,19 +372,12 @@ def denormalize(arr: np.ndarray) -> Image.Image:
 
     Dùng để: hiển thị lại ảnh sau khi đã chuẩn hoá (ví dụ kiểm tra kết quả).
     """
-    # Nếu array có shape (3, H, W) thì chuyển về (H, W, 3)
     if arr.ndim == 3 and arr.shape[0] == 3 and arr.shape[2] != 3:
         arr = np.transpose(arr, (1, 2, 0))
 
-    restored = arr * IMAGENET_STD + IMAGENET_MEAN    # đảo chuẩn hoá
+    restored = arr * IMAGENET_STD + IMAGENET_MEAN
     restored = np.clip(restored * 255, 0, 255).astype(np.uint8)
     return Image.fromarray(restored, mode="RGB")
-
-
-# =============================================================================
-# Phần 3 — Pipeline tổng hợp
-# =============================================================================
-
 
 def preprocess_train(
     source: str | Path | Image.Image,
@@ -468,17 +399,16 @@ def preprocess_train(
     """
     rng = random.Random(seed) if seed is not None else random
 
-    img = load_image(source)                                           # Bước 1
+    img = load_image(source)
     img = random_resized_crop(img, cfg.img_size, cfg.crop_scale,
                               cfg.crop_ratio, rng=rng)                 # Bước 2
-    img = flip_horizontal(img, prob=cfg.hflip_prob, rng=rng)          # Bước 3
-    img = rotate_image(img, max_degrees=cfg.rotation_degrees, rng=rng) # Bước 4
+    img = flip_horizontal(img, prob=cfg.hflip_prob, rng=rng)
+    img = rotate_image(img, max_degrees=cfg.rotation_degrees, rng=rng)
     img = color_jitter(img, cfg.brightness, cfg.contrast,
                        cfg.saturation, rng=rng)                        # Bước 5
 
     arr = np.asarray(img, dtype=np.uint8)
-    return normalize(arr)                                              # Bước 6
-
+    return normalize(arr)
 
 def preprocess_eval(
     source: str | Path | Image.Image,
@@ -496,23 +426,10 @@ def preprocess_eval(
 
     Trả về: np.ndarray float32, shape (224, 224, 3)
     """
-    img = load_image(source)                                # Bước 1
-    img = resize_and_center_crop(img, size=cfg.img_size)    # Bước 2
+    img = load_image(source)
+    img = resize_and_center_crop(img, size=cfg.img_size)
     arr = np.asarray(img, dtype=np.uint8)
-    return normalize(arr)                                   # Bước 3
-
-
-# =============================================================================
-# Phần 4 — DataLoader wrappers (dùng khi huấn luyện trên GPU/Colab)
-# =============================================================================
-#
-# Tại sao cần phần này khi đã có preprocess_train/eval ở trên?
-# → preprocess_train/eval dùng NumPy thuần → chậm, chỉ xử lý 1 ảnh 1 lần.
-# → Khi train trên GPU (Colab), cần xử lý batch 32+ ảnh song song trên CPU.
-# → torchvision / tf.data tối ưu cho việc này: multi-thread, pipeline với GPU.
-# → Hai hàm bên dưới dùng CÙNG tham số AugmentConfig → kết quả tương đương.
-#
-
+    return normalize(arr)
 
 def build_dataloaders(
     data_dir: str | Path,
@@ -534,26 +451,24 @@ def build_dataloaders(
     mean = IMAGENET_MEAN.tolist()
     std  = IMAGENET_STD.tolist()
 
-    # Transform cho train: augment + normalize
     train_tf = transforms.Compose([
         transforms.RandomResizedCrop(cfg.img_size, scale=cfg.crop_scale, ratio=cfg.crop_ratio),
         transforms.RandomHorizontalFlip(p=cfg.hflip_prob),
-        transforms.RandomVerticalFlip(p=0.0),          # không lật dọc
+        transforms.RandomVerticalFlip(p=0.0),
         transforms.RandomRotation(degrees=cfg.rotation_degrees),
         transforms.ColorJitter(
             brightness=cfg.brightness,
             contrast=cfg.contrast,
             saturation=cfg.saturation,
-            hue=cfg.hue,                               # hue nhỏ (0.03) vì Bưởi/Đu đủ cùng màu xanh
+            hue=cfg.hue,
         ),
-        transforms.ToTensor(),                         # [0,255] uint8 → [0,1] float32, (H,W,3)→(3,H,W)
-        transforms.Normalize(mean=mean, std=std),      # chuẩn hoá ImageNet
+        transforms.ToTensor(),
+        transforms.Normalize(mean=mean, std=std),
     ])
 
-    # Transform cho val/test: chỉ resize + crop + normalize (không augment)
     eval_tf = transforms.Compose([
-        transforms.Resize(cfg.eval_resize_short),      # cạnh ngắn → 256px
-        transforms.CenterCrop(cfg.img_size),           # center crop 224×224
+        transforms.Resize(cfg.eval_resize_short),
+        transforms.CenterCrop(cfg.img_size),
         transforms.ToTensor(),
         transforms.Normalize(mean=mean, std=std),
     ])
@@ -561,7 +476,7 @@ def build_dataloaders(
     root = Path(data_dir)
     loaders = {}
     class_to_idx = None
-    use_pin_memory = torch.cuda.is_available()         # pin_memory chỉ hữu ích khi có GPU
+    use_pin_memory = torch.cuda.is_available()
 
     for split in ("train", "val", "test"):
         split_dir = root / split
@@ -580,7 +495,6 @@ def build_dataloaders(
         )
 
     return loaders, class_to_idx
-
 
 def build_keras_datasets(
     data_dir: str | Path,
@@ -608,7 +522,6 @@ def build_keras_datasets(
 
     root = Path(data_dir)
 
-    # Augmentation layers cho train
     augment_layer = tf.keras.Sequential([
         tf.keras.layers.RandomFlip("horizontal"),
         tf.keras.layers.RandomRotation(cfg.rotation_degrees / 360.0),
@@ -617,7 +530,6 @@ def build_keras_datasets(
         tf.keras.layers.RandomContrast(factor=cfg.contrast),
     ], name="train_augmentation")
 
-    # Scale [-1, 1]: (x / 127.5) - 1.0  (yêu cầu của Keras MobileNetV2)
     rescale_layer = tf.keras.layers.Rescaling(scale=1.0 / 127.5, offset=-1.0)
 
     datasets_out = {}
@@ -657,12 +569,6 @@ def build_keras_datasets(
 
     return datasets_out, class_names
 
-
-# =============================================================================
-# Phần 5 — Self-test & CLI
-# =============================================================================
-
-
 def run_self_test(data_dir: Path | None = None) -> dict:
     """
     Kiểm tra nhanh toàn bộ pipeline với ảnh giả (không cần dataset thực).
@@ -674,27 +580,21 @@ def run_self_test(data_dir: Path | None = None) -> dict:
     4. denormalize trả về ảnh PIL đúng kích thước
     5. (nếu có data_dir) đếm số ảnh trong mỗi split
     """
-    # Tạo ảnh giả màu xanh lá (giống Bưởi/Đu đủ)
     sample = Image.new("RGB", (320, 240), (90, 160, 70))
     cfg = AugmentConfig()
 
-    # Kiểm tra 1: train pipeline, kết quả có shape đúng
     out_train = preprocess_train(sample, cfg=cfg, seed=42)
     assert out_train.shape == (224, 224, 3), f"Shape sai: {out_train.shape}"
 
-    # Kiểm tra 2: seed cố định → kết quả giống nhau (deterministic)
     out_train2 = preprocess_train(sample, cfg=cfg, seed=42)
     assert np.allclose(out_train, out_train2), "Seed cố định nhưng kết quả khác nhau!"
 
-    # Kiểm tra 3: eval pipeline
     out_eval = preprocess_eval(sample, cfg=cfg)
     assert out_eval.shape == (224, 224, 3), f"Eval shape sai: {out_eval.shape}"
 
-    # Kiểm tra 4: giá trị sau normalize hợp lệ
     vmin, vmax = float(out_eval.min()), float(out_eval.max())
     assert -3.5 <= vmin <= vmax <= 3.5, f"Giá trị normalize ngoài khoảng: {vmin}..{vmax}"
 
-    # Kiểm tra 5: denormalize trả về ảnh PIL đúng
     restored = denormalize(out_eval)
     assert restored.size == (224, 224), f"Denormalize size sai: {restored.size}"
 
@@ -706,7 +606,6 @@ def run_self_test(data_dir: Path | None = None) -> dict:
         "deterministic_seed": True,
     }
 
-    # Đếm số ảnh trong dataset (nếu có)
     if data_dir and data_dir.is_dir():
         split_counts = {}
         for split in ("train", "val", "test"):
@@ -719,7 +618,6 @@ def run_self_test(data_dir: Path | None = None) -> dict:
                 }
         summary["dataset_counts"] = split_counts
 
-    # Kiểm tra các thư viện bổ sung có sẵn không
     for pkg in ("torch", "torchvision", "tensorflow"):
         try:
             __import__(pkg)
@@ -728,7 +626,6 @@ def run_self_test(data_dir: Path | None = None) -> dict:
             summary[f"has_{pkg}"] = False
 
     return summary
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Tiền xử lý ảnh trái cây")
@@ -746,7 +643,6 @@ def main() -> None:
     if args.self_test or not args.print_config:
         result = run_self_test(args.data_dir)
         print(json.dumps(result, indent=2, ensure_ascii=False))
-
 
 if __name__ == "__main__":
     main()

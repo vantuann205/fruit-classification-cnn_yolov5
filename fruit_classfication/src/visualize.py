@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate before/after preprocessing figures and dataset distribution chart for T04."""
 
 from __future__ import annotations
@@ -39,7 +38,6 @@ except ImportError:
         rotate_image,
     )
 
-
 def _augment_to_pil(img: Image.Image, cfg: AugmentConfig, seed: int) -> Image.Image:
     """Áp dụng toàn bộ augmentation pipeline, trả về PIL Image 224x224."""
     rng = random.Random(seed)
@@ -48,7 +46,6 @@ def _augment_to_pil(img: Image.Image, cfg: AugmentConfig, seed: int) -> Image.Im
     img = rotate_image(img, max_degrees=cfg.rotation_degrees, rng=rng)
     img = color_jitter(img, cfg.brightness, cfg.contrast, cfg.saturation, rng=rng)
     return img
-
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/google-carlito-fonts/Carlito-Regular.ttf",
@@ -62,7 +59,6 @@ BOLD_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 ]
 
-
 def load_font(size: int = 16, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = BOLD_CANDIDATES + FONT_CANDIDATES if bold else FONT_CANDIDATES
     for fp in candidates:
@@ -73,13 +69,11 @@ def load_font(size: int = 16, bold: bool = False) -> ImageFont.FreeTypeFont | Im
                 continue
     return ImageFont.load_default()
 
-
 PREFERRED_SAMPLE_HASHES = {
     "Buoi": "a1d8f58a",
     "Hong": "4ed80c25",
     "dudu": "029ed772",
 }
-
 
 def pick_sample_images(data_dir: Path, seed: int = 7) -> dict[str, Path]:
     rng = random.Random(seed)
@@ -95,7 +89,6 @@ def pick_sample_images(data_dir: Path, seed: int = 7) -> dict[str, Path]:
         candidates = sorted((data_dir / "train" / cls).glob("*.jpg"))
         if not candidates:
             raise FileNotFoundError(f"No .jpg images found in {data_dir / 'train' / cls}")
-        # Prefer larger/near-square real photos without pure-white text borders
         good = []
         for p in candidates[:200]:
             with Image.open(p) as im:
@@ -113,7 +106,6 @@ def pick_sample_images(data_dir: Path, seed: int = 7) -> dict[str, Path]:
         pool = good if good else candidates
         chosen[cls] = rng.choice(pool[: min(40, len(pool))])
     return chosen
-
 
 def generate_before_after_grid(samples: dict[str, Path], out_path: Path) -> None:
     """Create grid comparing Original -> Resize 224x224 -> 3 Augmented samples -> Normalized preview."""
@@ -171,7 +163,6 @@ def generate_before_after_grid(samples: dict[str, Path], out_path: Path) -> None
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path, "PNG", optimize=True)
 
-
 def generate_step_breakdown(samples: dict[str, Path], out_path: Path) -> None:
     """Show each individual augmentation step cleanly across the 3 fruit classes."""
     tile = 172
@@ -224,7 +215,6 @@ def generate_step_breakdown(samples: dict[str, Path], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path, "PNG", optimize=True)
 
-
 def generate_distribution_chart(data_dir: Path, out_path: Path) -> None:
     """Draw a clean grouped bar chart of train/val/test counts per class."""
     manifest_path = data_dir / "split_manifest.csv"
@@ -254,7 +244,6 @@ def generate_distribution_chart(data_dir: Path, out_path: Path) -> None:
     max_val = max(counts[c][s] for c in CLASS_NAMES for s in ("train", "val", "test"))
     y_top = ((max_val // 200) + 1) * 200
 
-    # Grid lines
     for i in range(6):
         val = round(y_top * i / 5)
         yy = plot_b - int((val / y_top) * (plot_b - plot_t))
@@ -284,7 +273,6 @@ def generate_distribution_chart(data_dir: Path, out_path: Path) -> None:
             draw.text(((bx0 + bx1) // 2, by0 - 10), str(val), fill=(30, 41, 59), font=f_num, anchor="mm")
         draw.text((cx, plot_b + 20), f"{cls} (n={cls_total})", fill=(15, 23, 42), font=f_lbl, anchor="mm")
 
-    # Legend
     lx = 560
     for sp, col in colors.items():
         draw.rectangle([lx, 50, lx + 16, 66], fill=col)
@@ -293,7 +281,6 @@ def generate_distribution_chart(data_dir: Path, out_path: Path) -> None:
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path, "PNG", optimize=True)
-
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -306,7 +293,6 @@ def main() -> None:
     generate_step_breakdown(samples, args.out_dir / "augmentation_steps.png")
     generate_distribution_chart(args.data_dir, args.out_dir / "dataset_distribution.png")
     print("Generated figures in:", args.out_dir)
-
 
 if __name__ == "__main__":
     main()
